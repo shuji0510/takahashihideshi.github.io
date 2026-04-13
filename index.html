@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>補助金申請 材料明細ジェネレーター</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
+            background: #f5f7fa;
+            color: #333;
+            line-height: 1.7;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            padding: 40px 0 20px;
+        }
+
+        header h1 {
+            font-size: 1.6rem;
+            color: #1a365d;
+            margin-bottom: 8px;
+        }
+
+        header p {
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .card {
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+            padding: 28px;
+            margin-bottom: 20px;
+        }
+
+        .card h2 {
+            font-size: 1.1rem;
+            color: #2d3748;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card h2 .icon {
+            font-size: 1.3rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #4a5568;
+            margin-bottom: 6px;
+        }
+
+        input[type="text"],
+        input[type="password"],
+        input[type="number"] {
+            width: 100%;
+            padding: 10px 14px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+            background: #fff;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #4299e1;
+        }
+
+        .api-key-group {
+            margin-bottom: 16px;
+        }
+
+        .api-key-group .toggle-visibility {
+            font-size: 0.8rem;
+            color: #4299e1;
+            cursor: pointer;
+            margin-left: 8px;
+            user-select: none;
+        }
+
+        .api-key-group .toggle-visibility:hover {
+            text-decoration: underline;
+        }
+
+        .api-key-status {
+            font-size: 0.8rem;
+            margin-top: 4px;
+            color: #999;
+        }
+
+        .api-key-status.saved {
+            color: #38a169;
+        }
+
+        .input-group {
+            margin-bottom: 16px;
+        }
+
+        .menu-row {
+            display: flex;
+            gap: 12px;
+            align-items: flex-end;
+        }
+
+        .menu-row .input-group {
+            flex: 1;
+            margin-bottom: 0;
+        }
+
+        .menu-row .input-group.trial-count {
+            max-width: 120px;
+        }
+
+        .btn {
+            padding: 10px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .btn-primary {
+            background: #4299e1;
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            background: #3182ce;
+        }
+
+        .btn-primary:disabled {
+            background: #a0aec0;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: #edf2f7;
+            color: #4a5568;
+        }
+
+        .btn-secondary:hover {
+            background: #e2e8f0;
+        }
+
+        .btn-copy {
+            background: #48bb78;
+            color: #fff;
+            font-size: 0.85rem;
+            padding: 6px 16px;
+        }
+
+        .btn-copy:hover {
+            background: #38a169;
+        }
+
+        .btn-copy.copied {
+            background: #276749;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #e2e8f0;
+            border-top-color: #4299e1;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 12px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading p {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .result {
+            display: none;
+        }
+
+        .result.active {
+            display: block;
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .result-header h3 {
+            font-size: 1.1rem;
+            color: #2d3748;
+        }
+
+        .result-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .result-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        .result-table th {
+            background: #edf2f7;
+            padding: 10px 12px;
+            text-align: left;
+            font-weight: 600;
+            color: #4a5568;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .result-table td {
+            padding: 8px 12px;
+            border-bottom: 1px solid #edf2f7;
+        }
+
+        .result-table .number {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .result-table .category-row td {
+            background: #f7fafc;
+            font-weight: 600;
+            color: #2d3748;
+            padding-top: 12px;
+        }
+
+        .result-table .total-row td {
+            background: #ebf8ff;
+            font-weight: 700;
+            color: #2b6cb0;
+            border-top: 2px solid #bee3f8;
+            font-size: 1rem;
+        }
+
+        .text-output {
+            background: #f7fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 20px;
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            font-size: 0.85rem;
+            line-height: 1.8;
+            white-space: pre-wrap;
+            color: #2d3748;
+            margin-top: 16px;
+        }
+
+        .error-msg {
+            display: none;
+            background: #fed7d7;
+            color: #c53030;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            margin-top: 12px;
+        }
+
+        .error-msg.active {
+            display: block;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 16px;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .tab {
+            padding: 8px 16px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #a0aec0;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -2px;
+            transition: all 0.2s;
+        }
+
+        .tab:hover {
+            color: #4a5568;
+        }
+
+        .tab.active {
+            color: #4299e1;
+            border-bottom-color: #4299e1;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .note {
+            background: #fffff0;
+            border: 1px solid #f6e05e;
+            border-radius: 8px;
+            padding: 12px 16px;
+            font-size: 0.83rem;
+            color: #744210;
+            margin-top: 16px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 30px 0;
+            font-size: 0.8rem;
+            color: #a0aec0;
+        }
+
+        @media (max-width: 600px) {
+            .container { padding: 12px; }
+            header h1 { font-size: 1.3rem; }
+            .card { padding: 18px; }
+            .menu-row { flex-direction: column; }
+            .menu-row .input-group.trial-count { max-width: 100%; }
+            .result-table { font-size: 0.8rem; }
+            .result-table th, .result-table td { padding: 6px 8px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>補助金申請 材料明細ジェネレーター</h1>
+            <p>小規模事業者持続化補助金 — メニュー名から経費明細を自動生成</p>
+        </header>
+
+        <!-- APIキー設定 -->
+        <div class="card">
+            <h2><span class="icon">🔑</span> APIキー設定</h2>
+            <div class="api-key-group">
+                <label for="apiKey">
+                    Anthropic APIキー
+                    <span class="toggle-visibility" id="toggleKey" onclick="toggleApiKeyVisibility()">表示する</span>
+                </label>
+                <input type="password" id="apiKey" placeholder="sk-ant-api03-..." />
+                <div class="api-key-status" id="apiKeyStatus"></div>
+            </div>
+            <button class="btn btn-secondary" onclick="saveApiKey()">ブラウザに保存</button>
+        </div>
+
+        <!-- メニュー入力 -->
+        <div class="card">
+            <h2><span class="icon">🍽️</span> メニュー情報を入力</h2>
+            <div class="menu-row">
+                <div class="input-group">
+                    <label for="menuName">新商品メニュー名</label>
+                    <input type="text" id="menuName" placeholder="例: 低温調理プレミアムステーキ" />
+                </div>
+                <div class="input-group trial-count">
+                    <label for="trialCount">試作回数</label>
+                    <input type="number" id="trialCount" value="8" min="1" max="50" />
+                </div>
+                <button class="btn btn-primary" id="generateBtn" onclick="generate()">生成</button>
+            </div>
+            <div class="error-msg" id="errorMsg"></div>
+        </div>
+
+        <!-- ローディング -->
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Claude APIで材料明細を生成中...</p>
+        </div>
+
+        <!-- 結果 -->
+        <div class="card result" id="result">
+            <div class="result-header">
+                <h3 id="resultTitle"></h3>
+                <div class="result-actions">
+                    <button class="btn btn-copy" onclick="copyTable()">表をコピー</button>
+                    <button class="btn btn-copy" onclick="copyText()">テキストをコピー</button>
+                </div>
+            </div>
+
+            <div class="tabs">
+                <div class="tab active" onclick="switchTab('table')">表形式</div>
+                <div class="tab" onclick="switchTab('text')">テキスト形式</div>
+            </div>
+
+            <div class="tab-content active" id="tab-table">
+                <table class="result-table" id="resultTable">
+                    <thead>
+                        <tr>
+                            <th>カテゴリ</th>
+                            <th>品名</th>
+                            <th class="number">単価</th>
+                            <th class="number">数量/回</th>
+                            <th class="number">回数</th>
+                            <th class="number">小計（税込）</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resultBody"></tbody>
+                </table>
+            </div>
+
+            <div class="tab-content" id="tab-text">
+                <div class="text-output" id="textOutput"></div>
+            </div>
+
+            <div class="note">
+                ※ 単価は一般的な市場価格に基づく概算です。実際の申請時には仕入先からの見積書（2社以上）を添付してください。<br>
+                ※ 通常営業用の仕入れと明確に区別し、試作・開発用途であることを経費明細に記載してください。
+            </div>
+        </div>
+
+        <footer>
+            補助金申請 材料明細ジェネレーター &copy; 2026 — Powered by Claude API
+        </footer>
+    </div>
+
+    <script>
+        // ページ読み込み時にAPIキーを復元
+        document.addEventListener('DOMContentLoaded', () => {
+            const savedKey = localStorage.getItem('anthropic_api_key');
+            if (savedKey) {
+                document.getElementById('apiKey').value = savedKey;
+                document.getElementById('apiKeyStatus').textContent = '保存済みのAPIキーを読み込みました';
+                document.getElementById('apiKeyStatus').className = 'api-key-status saved';
+            }
+        });
+
+        function saveApiKey() {
+            const key = document.getElementById('apiKey').value.trim();
+            if (!key) {
+                document.getElementById('apiKeyStatus').textContent = 'APIキーを入力してください';
+                document.getElementById('apiKeyStatus').className = 'api-key-status';
+                return;
+            }
+            localStorage.setItem('anthropic_api_key', key);
+            document.getElementById('apiKeyStatus').textContent = 'ブラウザに保存しました';
+            document.getElementById('apiKeyStatus').className = 'api-key-status saved';
+        }
+
+        function toggleApiKeyVisibility() {
+            const input = document.getElementById('apiKey');
+            const toggle = document.getElementById('toggleKey');
+            if (input.type === 'password') {
+                input.type = 'text';
+                toggle.textContent = '隠す';
+            } else {
+                input.type = 'password';
+                toggle.textContent = '表示する';
+            }
+        }
+
+        function showError(msg) {
+            const el = document.getElementById('errorMsg');
+            el.textContent = msg;
+            el.classList.add('active');
+        }
+
+        function hideError() {
+            document.getElementById('errorMsg').classList.remove('active');
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelector(`.tab-content#tab-${tab}`).classList.add('active');
+            document.querySelector(`.tab`).parentNode.querySelectorAll('.tab').forEach(t => {
+                if ((tab === 'table' && t.textContent === '表形式') || (tab === 'text' && t.textContent === 'テキスト形式')) {
+                    t.classList.add('active');
+                }
+            });
+        }
+
+        let lastGeneratedData = null;
+
+        async function generate() {
+            hideError();
+
+            const apiKey = document.getElementById('apiKey').value.trim();
+            const menuName = document.getElementById('menuName').value.trim();
+            const trialCount = parseInt(document.getElementById('trialCount').value) || 8;
+
+            if (!apiKey) { showError('APIキーを入力してください'); return; }
+            if (!menuName) { showError('メニュー名を入力してください'); return; }
+
+            const btn = document.getElementById('generateBtn');
+            btn.disabled = true;
+            document.getElementById('loading').classList.add('active');
+            document.getElementById('result').classList.remove('active');
+
+            const prompt = `あなたは飲食店の補助金申請支援の専門家です。
+以下のメニューについて、小規模事業者持続化補助金の経費明細（原材料費）を作成してください。
+
+メニュー名: ${menuName}
+試作回数: ${trialCount}回
+
+以下のJSON形式で回答してください。他のテキストは含めないでください。
+
+{
+  "menuName": "メニュー名",
+  "categories": [
+    {
+      "name": "カテゴリ名（例: 主材料、調味料・スパイス、付け合わせ、ソース材料など）",
+      "items": [
+        {
+          "name": "品名（具体的に。例: トマト、国産牛フィレなど。「野菜セット」「調味料一式」は不可）",
+          "unitPrice": 数値（円、税込）,
+          "unit": "単位（例: 1個, 1kg, 100g, 1本, 1束, 1パック など）",
+          "quantityPerTrial": 数値（1回あたりの数量）,
+          "trials": ${trialCount},
+          "subtotal": 数値（unitPrice × quantityPerTrial × trials）
+        }
+      ]
+    }
+  ],
+  "total": 合計金額
+}
+
+重要な注意事項:
+- 「○○セット」「一式」という表記は不可。必ず個別の品名で記載すること
+- 単価は一般的な市場価格（税込）で設定すること
+- 各材料は具体的な品名を記載（例: ×「野菜セット」 → ○「トマト」「アスパラガス」「じゃがいも」）
+- 調味料も個別に記載（例: ×「スパイスミックス」 → ○「黒胡椒」「岩塩」「ローズマリー」）
+- カテゴリは材料の性質に応じて適切に分類すること
+- subtotalの計算が正確であることを確認すること`;
+
+            try {
+                const response = await fetch('https://api.anthropic.com/v1/messages', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-api-key': apiKey,
+                        'anthropic-version': '2023-06-01',
+                        'anthropic-dangerous-direct-browser-access': 'true'
+                    },
+                    body: JSON.stringify({
+                        model: 'claude-sonnet-4-20250514',
+                        max_tokens: 4096,
+                        messages: [{ role: 'user', content: prompt }]
+                    })
+                });
+
+                if (!response.ok) {
+                    const errData = await response.json().catch(() => ({}));
+                    throw new Error(errData.error?.message || `API Error: ${response.status}`);
+                }
+
+                const data = await response.json();
+                const text = data.content[0].text;
+
+                // JSONを抽出（コードブロックで囲まれている場合に対応）
+                let jsonStr = text;
+                const jsonMatch = text.match(/```(?:json)?\s*([\s\S]*?)```/);
+                if (jsonMatch) {
+                    jsonStr = jsonMatch[1];
+                }
+                // それでもだめなら、{...}を抽出
+                if (!jsonStr.trim().startsWith('{')) {
+                    const braceMatch = jsonStr.match(/\{[\s\S]*\}/);
+                    if (braceMatch) jsonStr = braceMatch[0];
+                }
+
+                const result = JSON.parse(jsonStr);
+                lastGeneratedData = result;
+                renderResult(result);
+
+            } catch (err) {
+                showError(`エラー: ${err.message}`);
+            } finally {
+                btn.disabled = false;
+                document.getElementById('loading').classList.remove('active');
+            }
+        }
+
+        function renderResult(data) {
+            document.getElementById('resultTitle').textContent =
+                `新商品「${data.menuName}」開発 — 材料明細`;
+
+            const tbody = document.getElementById('resultBody');
+            tbody.innerHTML = '';
+
+            let grandTotal = 0;
+
+            data.categories.forEach(cat => {
+                // カテゴリヘッダー行
+                const catRow = document.createElement('tr');
+                catRow.className = 'category-row';
+                catRow.innerHTML = `<td colspan="6">■ ${cat.name}</td>`;
+                tbody.appendChild(catRow);
+
+                cat.items.forEach(item => {
+                    const subtotal = item.unitPrice * item.quantityPerTrial * item.trials;
+                    grandTotal += subtotal;
+
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td></td>
+                        <td>${item.name}</td>
+                        <td class="number">@${item.unitPrice.toLocaleString()}円/${item.unit}</td>
+                        <td class="number">${item.quantityPerTrial}</td>
+                        <td class="number">${item.trials}回</td>
+                        <td class="number">${subtotal.toLocaleString()}円</td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            });
+
+            // 合計行
+            const totalRow = document.createElement('tr');
+            totalRow.className = 'total-row';
+            totalRow.innerHTML = `
+                <td colspan="5">合計</td>
+                <td class="number">${grandTotal.toLocaleString()}円</td>
+            `;
+            tbody.appendChild(totalRow);
+
+            // テキスト形式を生成
+            generateTextOutput(data, grandTotal);
+
+            document.getElementById('result').classList.add('active');
+        }
+
+        function generateTextOutput(data, grandTotal) {
+            let text = `新商品「${data.menuName}」開発（試作${data.categories[0]?.items[0]?.trials || 8}回分）\n\n`;
+
+            data.categories.forEach(cat => {
+                text += `■ ${cat.name}\n`;
+                cat.items.forEach(item => {
+                    const subtotal = item.unitPrice * item.quantityPerTrial * item.trials;
+                    text += `- ${item.name}: @${item.unitPrice.toLocaleString()}円/${item.unit} × ${item.quantityPerTrial} × ${item.trials}回 = ${subtotal.toLocaleString()}円\n`;
+                });
+                text += '\n';
+            });
+
+            text += `  → 合計: ${grandTotal.toLocaleString()}円`;
+
+            document.getElementById('textOutput').textContent = text;
+        }
+
+        async function copyTable() {
+            const table = document.getElementById('resultTable');
+            try {
+                // テーブルのテキストをTSV形式でコピー
+                let tsv = "カテゴリ\t品名\t単価\t数量/回\t回数\t小計（税込）\n";
+                const rows = table.querySelectorAll('tbody tr');
+                let currentCategory = '';
+                rows.forEach(row => {
+                    if (row.classList.contains('category-row')) {
+                        currentCategory = row.textContent.trim();
+                    } else if (row.classList.contains('total-row')) {
+                        const cells = row.querySelectorAll('td');
+                        tsv += `${cells[0].textContent.trim()}\t\t\t\t\t${cells[1].textContent.trim()}\n`;
+                    } else {
+                        const cells = row.querySelectorAll('td');
+                        tsv += `${currentCategory}\t`;
+                        cells.forEach((cell, i) => {
+                            if (i > 0) tsv += '\t';
+                            if (i !== 0) tsv += cell.textContent.trim();
+                        });
+                        tsv += '\n';
+                    }
+                });
+                await navigator.clipboard.writeText(tsv);
+                const btn = document.querySelector('.btn-copy');
+                btn.textContent = 'コピー済み';
+                btn.classList.add('copied');
+                setTimeout(() => { btn.textContent = '表をコピー'; btn.classList.remove('copied'); }, 2000);
+            } catch (e) {
+                showError('コピーに失敗しました');
+            }
+        }
+
+        async function copyText() {
+            const text = document.getElementById('textOutput').textContent;
+            try {
+                await navigator.clipboard.writeText(text);
+                const btns = document.querySelectorAll('.btn-copy');
+                const btn = btns[1];
+                btn.textContent = 'コピー済み';
+                btn.classList.add('copied');
+                setTimeout(() => { btn.textContent = 'テキストをコピー'; btn.classList.remove('copied'); }, 2000);
+            } catch (e) {
+                showError('コピーに失敗しました');
+            }
+        }
+
+        // Enterキーで生成
+        document.getElementById('menuName').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') generate();
+        });
+    </script>
+</body>
+</html>
